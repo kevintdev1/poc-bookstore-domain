@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía de Violaciones POO — POC Biblioteca</title>
+  <style>
+    :root {
+      --canvas: #f7f8f6;
+      --surface: #ffffff;
+      --ink: #15221b;
+      --muted: #4b5b52;
+      --border: #dfe4e0;
+      --good-ink: #14532d;
+      --good-accent: #1b5e42;
+      --good-bg: #eef7f2;
+      --good-border: #bfe0cd;
+      --bad-ink: #7f1d1d;
+      --bad-accent: #b91c1c;
+      --bad-bg: #fef2f2;
+      --bad-border: #f5c2c2;
+      --warn-ink: #78350f;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --code-bg: #11181c;
+      --code-ink: #e6edf3;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--good-accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.15rem;
+      font-size: 0.875rem;
+    }
+
+    .nav a { color: var(--muted); font-weight: 500; }
+    .nav a:hover { color: var(--ink); text-decoration: none; }
+
+    /* Main container */
+    main {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 2.25rem 1.5rem 4rem;
+    }
+
+    section {
+      margin-bottom: 3.5rem;
+      scroll-margin-top: 4.5rem;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 3.2vw, 2.45rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.85rem;
+      max-width: 24ch;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      margin: 0 0 0.5rem;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      margin: 0 0 0.45rem;
+    }
+
+    p { margin: 0 0 0.9rem; max-width: 72ch; color: var(--muted); }
+
+    .lead {
+      font-size: 1.06rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    /* Metric strip */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.9rem;
+      margin-top: 1.4rem;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+    }
+
+    .metric-val {
+      font-size: 1.55rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      margin-bottom: 0.25rem;
+    }
+
+    .metric-val.good { color: var(--good-accent); }
+    .metric-val.bad { color: var(--bad-accent); }
+
+    .metric-desc {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* Controls / Tabs */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: 1.25rem 0 1rem;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 0.5rem 0.9rem;
+      border-radius: 7px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .tab-btn:hover { color: var(--ink); border-color: #b7c2bc; }
+
+    .tab-btn.active {
+      background: var(--good-accent);
+      border-color: var(--good-accent);
+      color: #ffffff;
+    }
+
+    .ghost-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      padding: 0.45rem 0.75rem;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .ghost-btn:hover { color: var(--ink); background: var(--surface); }
+
+    /* Pillar cards */
+    .pillar-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+    }
+
+    .pillar-panel.visible { display: block; }
+
+    .pillar-head {
+      padding: 1.15rem 1.35rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .pillar-head p { margin: 0.25rem 0 0; font-size: 0.9rem; }
+
+    .file-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      background: #edf1ee;
+      color: var(--ink);
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 820px) {
+      .compare { grid-template-columns: 1fr; }
+    }
+
+    .col {
+      padding: 1.25rem 1.35rem;
+    }
+
+    .col.bad {
+      background: #fffafa;
+      border-right: 1px solid var(--border);
+    }
+
+    @media (max-width: 820px) {
+      .col.bad { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    .col.good { background: #fbfefd; }
+
+    .col-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      margin-bottom: 0.7rem;
+    }
+
+    .col.bad .col-tag {
+      background: var(--bad-bg);
+      color: var(--bad-ink);
+      border: 1px solid var(--bad-border);
+    }
+
+    .col.good .col-tag {
+      background: var(--good-bg);
+      color: var(--good-ink);
+      border: 1px solid var(--good-border);
+    }
+
+    pre {
+      margin: 0.65rem 0 0.85rem;
+      padding: 0.9rem 1rem;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85em;
+      background: #edf1ee;
+      color: var(--ink);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .kw { color: #ff7b72; }
+    .ty { color: #79c0ff; }
+    .st { color: #a5d6ff; }
+    .cm { color: #8b949e; }
+    .hi { color: #ffa657; font-weight: 600; }
+
+    .impact-note {
+      font-size: 0.87rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 7px;
+      margin: 0;
+    }
+
+    .impact-note.bad {
+      background: var(--bad-bg);
+      color: var(--bad-ink);
+      border: 1px solid var(--bad-border);
+    }
+
+    .impact-note.good {
+      background: var(--good-bg);
+      color: var(--good-ink);
+      border: 1px solid var(--good-border);
+    }
+
+    .impact-note.warn {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border: 1px solid var(--warn-border);
+    }
+
+    /* Checklist inside hypothetical cases */
+    .touch-list {
+      margin: 0.65rem 0 0.9rem;
+      padding-left: 1.2rem;
+      font-size: 0.88rem;
+      color: var(--ink);
+    }
+
+    .touch-list li { margin-bottom: 0.4rem; }
+
+    /* Walkthrough cards */
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem 1.25rem;
+    }
+
+    .exp-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1rem;
+    }
+
+    .exp-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+    }
+
+    .exp-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.55rem;
+      height: 1.55rem;
+      border-radius: 999px;
+      background: var(--good-bg);
+      color: var(--good-accent);
+      font-weight: 700;
+      font-size: 0.8rem;
+      margin-right: 0.45rem;
+    }
+
+    .exp-step ol {
+      margin: 0.6rem 0 0.75rem;
+      padding-left: 1.2rem;
+      font-size: 0.87rem;
+      color: var(--muted);
+    }
+
+    .exp-step li { margin-bottom: 0.3rem; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 1.25rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">POC Biblioteca — Contraste de Pilares POO</div>
+      <nav class="nav" aria-label="Navegación del documento">
+        <a href="#tesis">La tesis</a>
+        <a href="#pilares">Los 4 pilares</a>
+        <a href="#casos">Casos de cambio</a>
+        <a href="#explorar">Cómo probarlo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. TESIS -->
+    <section id="tesis">
+      <h1>El código funciona hoy. El problema llega cuando intentas cambiarlo.</h1>
+      <p class="lead">
+        Este repositorio implementa un sistema de biblioteca en Spring Boot que cumple el 100 % de las reglas
+        (<code>R1–R6</code>) y escenarios de negocio (<code>E1–E13</code>), pero <strong>violando deliberadamente
+        los 4 pilares de la POO</strong>. El frontend en React se mantuvo limpio a propósito para que todo el contraste
+        viva en el dominio backend.
+      </p>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-val good">15 / 15</div>
+          <p class="metric-desc">Pruebas funcionales en verde (<code>EscenariosNegocioTest</code>). El software entrega su v1 sin fallar.</p>
+        </div>
+        <div class="metric">
+          <div class="metric-val bad">25 puntos</div>
+          <p class="metric-desc">Violaciones marcadas con <code>VIOLACION-POO</code> y una sola God Class de <strong>656 líneas</strong>.</p>
+        </div>
+        <div class="metric">
+          <div class="metric-val bad">5 / 5</div>
+          <p class="metric-desc">Pruebas en <code>ViolacionesPooEvidenciaTest</code> que corrompen reglas o rompen cálculos en runtime.</p>
+        </div>
+        <div class="metric">
+          <div class="metric-val bad">7 lugares</div>
+          <p class="metric-desc">Puntos dispersos que tocar para agregar un solo insumo nuevo (vs. <strong>1 clase</strong> con buena POO).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LOS 4 PILARES -->
+    <section id="pilares">
+      <h2>Los 4 pilares violados: así está hoy vs. cómo debería ser</h2>
+      <p>
+        Explora cada pilar para ver el código real de este repositorio frente a su diseño correcto.
+      </p>
+
+      <div class="controls-row">
+        <div class="tabs" role="tablist" aria-label="Pilares de POO">
+          <button type="button" class="tab-btn active" data-pillar="encapsulamiento">1. Encapsulamiento</button>
+          <button type="button" class="tab-btn" data-pillar="polimorfismo">2. Polimorfismo</button>
+          <button type="button" class="tab-btn" data-pillar="herencia">3. Herencia</button>
+          <button type="button" class="tab-btn" data-pillar="abstraccion">4. Abstracción</button>
+        </div>
+        <button type="button" class="ghost-btn" id="toggle-all-pillars">Ver los 4 a la vez</button>
+      </div>
+
+      <!-- ENCAPSULAMIENTO -->
+      <article class="pillar-panel visible" data-pillar-panel="encapsulamiento">
+        <div class="pillar-head">
+          <div>
+            <h3>Encapsulamiento — Proteger invariantes y estados</h3>
+            <p>Ocultar el estado interno y permitir cambios solo mediante métodos que validen las reglas del negocio.</p>
+          </div>
+          <span class="file-pill">Persona.java · Insumo.java · BibliotecaService.java</span>
+        </div>
+        <div class="compare">
+          <div class="col bad">
+            <span class="col-tag">En este repo (violando POO)</span>
+            <pre><code><span class="cm">// Persona.java — campos públicos y lista mutable</span>
+<span class="kw">public class</span> <span class="ty">Persona</span> {
+  <span class="kw">public boolean</span> sancionada;
+  <span class="kw">public</span> <span class="ty">List&lt;String&gt;</span> prestamosActivos = <span class="kw">new</span> <span class="ty">ArrayList&lt;&gt;</span>();
+}
+
+<span class="cm">// Cualquier clase puede saltarse R1 o R6 sin avisar:</span>
+externo.sancionada = <span class="kw">false</span>;  <span class="cm">// sigue con multas PENDIENTE</span>
+libro.estado = <span class="st">"DISPONIBLE"</span>; <span class="cm">// permite doble préstamo</span></code></pre>
+            <p class="impact-note bad">
+              <strong>Por qué no debería ser así:</strong> la coherencia del sistema depende de que todos los desarrolladores
+              recuerden actualizar 3 objetos a la vez. Un solo descuido deja préstamos duplicados o personas sancionadas
+              pidiendo libros.
+            </p>
+          </div>
+          <div class="col good">
+            <span class="col-tag">Cómo debería ser (con buena POO)</span>
+            <pre><code><span class="kw">public class</span> <span class="ty">Persona</span> {
+  <span class="kw">private final</span> <span class="ty">List&lt;Multa&gt;</span> multas = <span class="kw">new</span> <span class="ty">ArrayList&lt;&gt;</span>();
+  <span class="kw">private final</span> <span class="ty">List&lt;String&gt;</span> prestamosActivos = <span class="kw">new</span> <span class="ty">ArrayList&lt;&gt;</span>();
+
+  <span class="kw">public boolean</span> estaSancionada() {
+    <span class="kw">return</span> multas.stream().anyMatch(<span class="ty">Multa</span>::estaPendiente);
+  }
+
+  <span class="kw">public void</span> tomarPrestamo(<span class="ty">Insumo</span> insumo) {
+    <span class="kw">if</span> (estaSancionada()) <span class="kw">throw new</span> <span class="ty">ReglaR1Exception</span>();
+    <span class="kw">if</span> (prestamosActivos.size() >= 3) <span class="kw">throw new</span> <span class="ty">ReglaR2Exception</span>();
+    insumo.marcarPrestado();
+    prestamosActivos.add(insumo.codigo());
+  }
+}</code></pre>
+            <p class="impact-note good">
+              <strong>Qué resuelve:</strong> los estados inválidos son imposibles de representar. Nadie puede "quitar una sanción"
+              a mano porque <code>estaSancionada()</code> se deriva siempre de las multas reales.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- POLIMORFISMO -->
+      <article class="pillar-panel" data-pillar-panel="polimorfismo">
+        <div class="pillar-head">
+          <div>
+            <h3>Polimorfismo — Variar comportamiento sin cadenas de <code>if/else</code></h3>
+            <p>Cada tipo de insumo o persona responde a la misma operación según su propia regla.</p>
+          </div>
+          <span class="file-pill">BibliotecaService.java:493–588</span>
+        </div>
+        <div class="compare">
+          <div class="col bad">
+            <span class="col-tag">En este repo (violando POO)</span>
+            <pre><code><span class="cm">// Repetido en calcularFechaLimite, calcularUnidadesRetraso,</span>
+<span class="cm">// calcularMontoMulta, registrarAporte y registrarPrestamo</span>
+<span class="kw">if</span> (<span class="st">"LIBRO"</span>.equals(insumo.tipo)) {
+  tarifaInsumo = 1000.0;
+} <span class="kw">else if</span> (<span class="st">"REVISTA"</span>.equals(insumo.tipo)) {
+  tarifaInsumo = 500.0;
+} <span class="kw">else if</span> (<span class="st">"DVD"</span>.equals(insumo.tipo)) {
+  tarifaInsumo = 2000.0;
+} <span class="kw">else if</span> (<span class="st">"COMPUTADORA"</span>.equals(insumo.tipo)) {
+  tarifaInsumo = 3000.0;
+}</code></pre>
+            <p class="impact-note bad">
+              <strong>Por qué no debería ser así:</strong> cada vez que nace un nuevo tipo de insumo o perfil, debes cazar
+              todos los <code>if/else</code> dispersos por el proyecto. El compilador no te avisa si olvidaste uno.
+            </p>
+          </div>
+          <div class="col good">
+            <span class="col-tag">Cómo debería ser (con buena POO)</span>
+            <pre><code><span class="cm">// El servicio nunca pregunta "qué tipo eres"</span>
+<span class="kw">public</span> <span class="ty">LocalDateTime</span> calcularFechaLimite(
+    <span class="ty">Prestatario</span> persona, <span class="ty">Insumo</span> insumo, <span class="ty">LocalDateTime</span> inicio) {
+  <span class="kw">return</span> insumo.calcularFechaLimite(inicio, persona);
+}
+
+<span class="kw">public double</span> calcularMulta(<span class="ty">Prestatario</span> persona, <span class="ty">Insumo</span> insumo, <span class="kw">long</span> u) {
+  <span class="kw">return</span> u * insumo.tarifaPorUnidad() * persona.factorMulta();
+}</code></pre>
+            <p class="impact-note good">
+              <strong>Qué resuelve:</strong> cumple el Principio Abierto/Cerrado. Agregar comportamientos nuevos no obliga
+              a reabrir ni arriesgar funciones que ya funcionaban.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- HERENCIA -->
+      <article class="pillar-panel" data-pillar-panel="herencia">
+        <div class="pillar-head">
+          <div>
+            <h3>Herencia (y modelado de subtipos) — Que cada clase cargue solo lo que le pertenece</h3>
+            <p>Evitar clases planas llenas de <code>null</code> y roles forzados con atributos sin sentido.</p>
+          </div>
+          <span class="file-pill">Insumo.java:7–18 · Persona.java:10–16</span>
+        </div>
+        <div class="compare">
+          <div class="col bad">
+            <span class="col-tag">En este repo (violando POO)</span>
+            <pre><code><span class="cm">// Insumo.java — 3 de 4 campos siempre quedan en null</span>
+<span class="kw">public class</span> <span class="ty">Insumo</span> {
+  <span class="kw">public</span> <span class="ty">String</span> tipo;
+  <span class="kw">public</span> <span class="ty">String</span> autor;
+  <span class="kw">public</span> <span class="ty">String</span> edicion;
+  <span class="kw">public</span> <span class="ty">Integer</span> duracionMinutos;
+  <span class="kw">public</span> <span class="ty">String</span> especificaciones;
+}
+
+<span class="cm">// Compila sin error: un LIBRO sin autor y con 64GB RAM</span>
+<span class="kw">new</span> <span class="ty">Insumo</span>(<span class="st">"X"</span>, <span class="st">"Mutante"</span>, <span class="st">"SEDE-CENTRAL"</span>, <span class="st">"DISPONIBLE"</span>,
+    <span class="st">"LIBRO"</span>, <span class="kw">null</span>, <span class="kw">null</span>, 120, <span class="st">"64GB RAM"</span>);</code></pre>
+            <p class="impact-note bad">
+              <strong>Por qué no debería ser así:</strong> contamina la API JSON con campos <code>null</code>, fuerza al
+              frontend a escribir un <code>switch</code> visual, y obliga a que <code>BIBLIOTECARIO</code> cargue
+              <code>sancionada</code> y <code>prestamosActivos</code> que nunca usará.
+            </p>
+          </div>
+          <div class="col good">
+            <span class="col-tag">Cómo debería ser (con buena POO)</span>
+            <pre><code><span class="kw">public abstract sealed class</span> <span class="ty">Insumo</span>
+    <span class="kw">permits</span> <span class="ty">Libro</span>, <span class="ty">Revista</span>, <span class="ty">Dvd</span>, <span class="ty">Computadora</span> {
+  <span class="kw">public abstract double</span> tarifaPorUnidad();
+  <span class="kw">public abstract</span> <span class="ty">LocalDateTime</span> calcularFechaLimite(
+      <span class="ty">LocalDateTime</span> inicio, <span class="ty">Prestatario</span> persona);
+}
+
+<span class="kw">public final class</span> <span class="ty">Libro</span> <span class="kw">extends</span> <span class="ty">Insumo</span> {
+  <span class="kw">private final</span> <span class="ty">String</span> autor; <span class="cm">// solo lo que pertenece a un libro</span>
+}
+
+<span class="cm">// Y Bibliotecario NO hereda cupos ni sanciones de Prestatario</span></code></pre>
+            <p class="impact-note good">
+              <strong>Qué resuelve:</strong> Java garantiza desde compilación que un <code>Libro</code> siempre tiene
+              <code>autor</code>, que una <code>Computadora</code> tiene <code>especificaciones</code> y que un
+              <code>Bibliotecario</code> ni siquiera tiene método <code>tomarPrestamo()</code> (regla <code>R5</code> por diseño).
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- ABSTRACCION -->
+      <article class="pillar-panel" data-pillar-panel="abstraccion">
+        <div class="pillar-head">
+          <div>
+            <h3>Abstracción — Separar responsabilidades y ocultar infraestructura</h3>
+            <p>Depender de contratos cohesivos en lugar de una God Class acoplada a mapas en memoria.</p>
+          </div>
+          <span class="file-pill">BibliotecaService.java (656 líneas) · BibliotecaDataStore.java</span>
+        </div>
+        <div class="compare">
+          <div class="col bad">
+            <span class="col-tag">En este repo (violando POO)</span>
+            <pre><code><span class="cm">// BibliotecaService.java conoce el Map/List interno del store</span>
+<span class="kw">public class</span> <span class="ty">BibliotecaService</span> {
+  <span class="kw">private final</span> <span class="ty">BibliotecaDataStore</span> store;
+  <span class="cm">// 656 líneas: préstamos, devoluciones, multas, pagos,</span>
+  <span class="cm">// aportes, consultas, validaciones R1–R6 y cálculos.</span>
+  <span class="ty">Insumo</span> insumo = store.insumos.get(codigo);
+  store.prestamos.add(prestamo);
+}</code></pre>
+            <p class="impact-note bad">
+              <strong>Por qué no debería ser así:</strong> migrar de memoria a PostgreSQL obliga a reescribir todo
+              <code>BibliotecaService</code>. Además, dos personas trabajando en multas y aportes chocarán siempre en el mismo archivo.
+            </p>
+          </div>
+          <div class="col good">
+            <span class="col-tag">Cómo debería ser (con buena POO)</span>
+            <pre><code><span class="kw">public interface</span> <span class="ty">InsumoRepository</span> {
+  <span class="ty">Optional&lt;Insumo&gt;</span> buscarPorCodigo(<span class="ty">String</span> codigo);
+  <span class="kw">void</span> guardar(<span class="ty">Insumo</span> insumo);
+}
+
+<span class="cm">// Servicios pequeños, cada uno con una sola razón de cambio:</span>
+<span class="kw">public class</span> <span class="ty">PrestamoService</span> { <span class="cm">/* solo préstamos y devoluciones */</span> }
+<span class="kw">public class</span> <span class="ty">MultaService</span>    { <span class="cm">/* solo cálculo y pago de multas */</span> }
+<span class="kw">public class</span> <span class="ty">AporteService</span>   { <span class="cm">/* solo registro de aportes */</span> }</code></pre>
+            <p class="impact-note good">
+              <strong>Qué resuelve:</strong> cambiar la base de datos solo requiere crear una nueva implementación del
+              repositorio sin tocar ni una línea de lógica de negocio.
+            </p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 3. CASOS HIPOTETICOS DE ESCALABILIDAD -->
+    <section id="casos">
+      <h2>¿Cómo duele en la práctica? Dos cambios hipotéticos de negocio</h2>
+      <p>
+        Supongamos que el sistema ya está en producción y el cliente pide dos extensiones simples.
+        Compara el esfuerzo y el riesgo de hacerlo en este repo vs. en un diseño orientado a objetos.
+      </p>
+
+      <div class="controls-row">
+        <div class="tabs" role="tablist" aria-label="Casos hipotéticos">
+          <button type="button" class="tab-btn active" data-case="audiolibro">Caso A: Agregar insumo "AUDIOLIBRO"</button>
+          <button type="button" class="tab-btn" data-case="egresado">Caso B: Agregar perfil "EGRESADO" (bug silencioso)</button>
+        </div>
+      </div>
+
+      <!-- CASO A: AUDIOLIBRO -->
+      <article class="pillar-panel visible" data-case-panel="audiolibro">
+        <div class="pillar-head">
+          <div>
+            <h3>Requisito nuevo: agregar <code>AUDIOLIBRO</code> (dato propio: narrador, plazo 10 días, tarifa $1.200/día)</h3>
+          </div>
+          <span class="file-pill">Impacto: 7 puntos en 3 archivos vs. 1 archivo nuevo</span>
+        </div>
+        <div class="compare">
+          <div class="col bad">
+            <span class="col-tag">Cómo toca hacerlo hoy en este repo</span>
+            <ol class="touch-list">
+              <li><code>Insumo.java</code>: añadir <code>public String narrador;</code> (ahora todos los demás insumos cargan <strong>4 campos null</strong>).</li>
+              <li><code>RegistrarAporteRequest.java</code>: añadir campo opcional <code>narrador</code>.</li>
+              <li><code>BibliotecaService.registrarAporte</code> (L424): agregar <code>else if ("AUDIOLIBRO")</code>.</li>
+              <li><code>BibliotecaService.calcularFechaLimite</code> (L493): agregar <code>else if ("AUDIOLIBRO")</code>.</li>
+              <li><code>BibliotecaService.calcularUnidadesRetraso</code> (L539): verificar unidad días vs horas.</li>
+              <li><code>BibliotecaService.calcularMontoMulta</code> (L552): agregar <code>else if ("AUDIOLIBRO")</code>.</li>
+              <li><code>BibliotecaService.registrarPrestamo</code> (L173): verificar si aplica regla de sede.</li>
+            </ol>
+            <p class="impact-note bad">
+              <strong>Riesgo real (ya probado en tests):</strong> si olvidas el paso 6, el proyecto <strong>compila sin
+              errores</strong> y explota en producción la primera vez que alguien devuelve tarde un audiolibro.
+            </p>
+          </div>
+          <div class="col good">
+            <span class="col-tag">Cómo se vería con buena POO</span>
+            <pre><code><span class="cm">// 1 solo archivo nuevo. 0 líneas tocadas en servicios existentes.</span>
+<span class="kw">public final class</span> <span class="ty">Audiolibro</span> <span class="kw">extends</span> <span class="ty">Insumo</span> {
+  <span class="kw">private final</span> <span class="ty">String</span> narrador;
+
+  <span class="kw">@Override</span>
+  <span class="kw">public</span> <span class="ty">LocalDateTime</span> calcularFechaLimite(
+      <span class="ty">LocalDateTime</span> inicio, <span class="ty">Prestatario</span> persona) {
+    <span class="kw">return</span> inicio.plusDays(<span class="ty">Math</span>.round(10 * persona.factorPlazo()));
+  }
+
+  <span class="kw">@Override</span>
+  <span class="kw">public double</span> tarifaPorUnidad() { <span class="kw">return</span> 1200.0; }
+}</code></pre>
+            <p class="impact-note good">
+              <strong>Ventaja decisiva:</strong> si olvidas implementar <code>tarifaPorUnidad()</code> o
+              <code>calcularFechaLimite()</code>, <strong>Java no te deja compilar</strong>. El error se atrapa en segundos,
+              no en producción.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- CASO B: EGRESADO -->
+      <article class="pillar-panel" data-case-panel="egresado">
+        <div class="pillar-head">
+          <div>
+            <h3>Requisito nuevo: agregar perfil <code>EGRESADO</code> (plazo ×0.75, multa ×1.5, no aporta)</h3>
+          </div>
+          <span class="file-pill">BibliotecaService.java:574–586 (error silencioso)</span>
+        </div>
+        <div class="compare">
+          <div class="col bad">
+            <span class="col-tag">El bug silencioso en este repo</span>
+            <pre><code><span class="cm">// BibliotecaService.java:574–586</span>
+<span class="kw">double</span> factorMulta;
+<span class="kw">if</span> (<span class="st">"ESTUDIANTE"</span>.equals(persona.tipo)) {
+  factorMulta = 1.0;
+} <span class="kw">else if</span> (<span class="st">"PROFESOR"</span>.equals(persona.tipo)) {
+  factorMulta = 0.5;
+} <span class="kw">else if</span> (<span class="st">"INVESTIGADOR"</span>.equals(persona.tipo)) {
+  factorMulta = 1.0;
+} <span class="kw">else if</span> (<span class="st">"EXTERNO"</span>.equals(persona.tipo)) {
+  factorMulta = 2.0;
+} <span class="hi">else {
+  factorMulta = 1.0; // ← EGRESADO cae aquí sin lanzar error
+}</span></code></pre>
+            <p class="impact-note warn">
+              <strong>Peor que un crash:</strong> si actualizas <code>calcularFechaLimite</code> pero olvidas
+              <code>calcularMontoMulta</code>, el sistema <strong>no falla ni avisa</strong>: simplemente le cobra ×1.0 en vez
+              de ×1.5 a todos los egresados en producción.
+            </p>
+          </div>
+          <div class="col good">
+            <span class="col-tag">Cómo se vería con buena POO</span>
+            <pre><code><span class="kw">public interface</span> <span class="ty">PerfilPrestatario</span> {
+  <span class="kw">double</span> factorPlazo();
+  <span class="kw">double</span> factorMulta();
+  <span class="kw">boolean</span> puedeAportar();
+  <span class="kw">int</span> horasComputadora();
+}
+
+<span class="kw">public record</span> <span class="ty">Egresado</span>() <span class="kw">implements</span> <span class="ty">PerfilPrestatario</span> {
+  <span class="kw">public double</span> factorPlazo()     { <span class="kw">return</span> 0.75; }
+  <span class="kw">public double</span> factorMulta()     { <span class="kw">return</span> 1.5; }
+  <span class="kw">public boolean</span> puedeAportar()   { <span class="kw">return false</span>; }
+  <span class="kw">public int</span> horasComputadora()   { <span class="kw">return</span> 2; }
+}</code></pre>
+            <p class="impact-note good">
+              <strong>Ventaja decisiva:</strong> toda la política del perfil vive en un solo lugar cohesivo. No existen
+              <code>else</code> trampa ni reglas repartidas en 4 métodos distintos.
+            </p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 4. CLONA Y COMPRUEBALO -->
+    <section id="explorar">
+      <h2>Clona y compruébalo tú mismo</h2>
+      <p>
+        Puedes comprobar tanto el funcionamiento normal como los síntomas reales de las violaciones en 3 minutos.
+      </p>
+
+      <div class="cmd-grid">
+        <div class="card">
+          <h3>1. Corre la evidencia automatizada (JUnit 5)</h3>
+          <pre><code>cd apps/backend
+mise exec -- ./mvnw test</code></pre>
+          <p style="font-size:0.86rem; margin:0;">
+            Verás <strong>15/15</strong> en <code>EscenariosNegocioTest</code> (el sistema "funciona") y
+            <strong>5/5</strong> en <code>ViolacionesPooEvidenciaTest</code> demostrando cómo se evade <code>R1</code>,
+            se duplica un préstamo (<code>R6</code>) y explota <code>AUDIOLIBRO</code> en runtime.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>2. Levanta backend y frontend</h3>
+          <pre><code># Terminal 1 — Backend (http://localhost:8080)
+cd apps/backend && mise exec -- ./mvnw spring-boot:run
+
+# Terminal 2 — Frontend (http://localhost:5173)
+cd apps/frontend && pnpm install && pnpm run dev</code></pre>
+          <p style="font-size:0.86rem; margin:0;">
+            Usa el botón <strong>Reiniciar datos</strong> en la esquina superior derecha para volver a los datos semilla en cualquier momento.
+          </p>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:0.8rem;">4 experimentos para replicar en la interfaz (y DevTools)</h3>
+      <div class="exp-list">
+        <div class="exp-step">
+          <h3><span class="exp-num">1</span>Comprobar que el negocio funciona (E11–E13)</h3>
+          <ol>
+            <li>En <strong>Préstamos y devoluciones</strong>, presta <code>INS-DVD-1</code> a <strong>Jorge Pérez (EXTERNO)</strong>. Su fecha límite será a 2 días.</li>
+            <li>En <strong>Registrar devolución</strong>, elige <code>INS-DVD-1</code> y pon una fecha <strong>2 días después del límite</strong>.</li>
+            <li>Verifica la multa de <strong>$8.000</strong> y cómo un nuevo préstamo a Jorge es bloqueado por <strong>Regla R1</strong>.</li>
+          </ol>
+          <p class="impact-note good">Confirma la tesis: sin POO el flujo feliz y las reglas funcionan en v1.</p>
+        </div>
+
+        <div class="exp-step">
+          <h3><span class="exp-num">2</span>Ver la fuga de Herencia en el Catálogo</h3>
+          <ol>
+            <li>Abre DevTools → pestaña <strong>Network</strong> y recarga en <strong>Catálogo de insumos</strong>.</li>
+            <li>Inspecciona la respuesta JSON de <code>GET /api/insumos</code>.</li>
+            <li>Observa que cada objeto devuelve <strong>3 campos en <code>null</code></strong> (<code>autor</code>, <code>edicion</code>, <code>duracionMinutos</code>, <code>especificaciones</code>).</li>
+          </ol>
+          <p class="impact-note bad">El antipatrón "Saco de Atributos" se filtra al contrato HTTP y obliga al frontend (<code>InsumosCatalog.tsx</code>) a tener su propio <code>switch</code>.</p>
+        </div>
+
+        <div class="exp-step">
+          <h3><span class="exp-num">3</span>Ver la herencia forzada en Bibliotecario</h3>
+          <ol>
+            <li>Abre <strong>Personas, multas y registro</strong> e inspecciona <code>GET /api/personas</code> en Network.</li>
+            <li><strong>Laura Gómez (BIBLIOTECARIO)</strong> viaja con <code>sancionada: false</code> y <code>prestamosActivos: []</code>; la tabla debe ocultar esos campos con un parche <code>"N/A"</code>.</li>
+            <li>Intenta prestarle un libro desde el formulario → el backend la bloquea con un <code>if</code> manual (<strong>Regla R5</strong>).</li>
+          </ol>
+          <p class="impact-note bad">Con modelos separados (<code>Prestatario</code> vs. <code>Bibliotecario</code>), ni siquiera existirían esos campos en el JSON.</p>
+        </div>
+
+        <div class="exp-step">
+          <h3><span class="exp-num">4</span>Probar las excepciones acopladas</h3>
+          <ol>
+            <li>Intenta prestar <code>INS-COM-1</code> (Sede Norte) a <strong>Carlos Ruiz</strong> (Sede Central) → bloqueo <strong>SEDE_COMPUTADORA</strong>.</li>
+            <li>Presta <code>INS-LIB-3</code> (Sede Norte) al mismo Carlos → permitido.</li>
+            <li>Presta <code>INS-COM-1</code> a <strong>Dr. Mateo Silva (INVESTIGADOR, Sede Norte)</strong> → plazo de <strong>4 horas</strong> (en vez de 2).</li>
+          </ol>
+          <p class="impact-note warn">Cada excepción especial del dominio obligó a apilar otro <code>if</code> dentro de <code>BibliotecaService.java</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>POC Biblioteca — Documentación técnica del repositorio</span>
+      <span>Ver reporte técnico completo en <code>specs/04-evidencia-mantenimiento-poo.md</code></span>
+    </footer>
+  </main>
+
+  <script>
+    const pillarButtons = document.querySelectorAll("[data-pillar]");
+    const pillarPanels = document.querySelectorAll("[data-pillar-panel]");
+    const toggleAllBtn = document.getElementById("toggle-all-pillars");
+    let showingAll = false;
+
+    function selectPillar(name) {
+      showingAll = false;
+      toggleAllBtn.textContent = "Ver los 4 a la vez";
+      pillarButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.pillar === name);
+      });
+      pillarPanels.forEach((panel) => {
+        panel.classList.toggle("visible", panel.dataset.pillarPanel === name);
+      });
+    }
+
+    pillarButtons.forEach((btn) => {
+      btn.addEventListener("click", () => selectPillar(btn.dataset.pillar));
+    });
+
+    toggleAllBtn.addEventListener("click", () => {
+      showingAll = !showingAll;
+      if (showingAll) {
+        toggleAllBtn.textContent = "Ver uno por uno";
+        pillarButtons.forEach((btn) => btn.classList.remove("active"));
+        pillarPanels.forEach((panel) => panel.classList.add("visible"));
+      } else {
+        selectPillar("encapsulamiento");
+      }
+    });
+
+    const caseButtons = document.querySelectorAll("[data-case]");
+    const casePanels = document.querySelectorAll("[data-case-panel]");
+
+    caseButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.case;
+        caseButtons.forEach((b) => b.classList.toggle("active", b.dataset.case === target));
+        casePanels.forEach((p) => p.classList.toggle("visible", p.dataset.casePanel === target));
+      });
+    });
+  </script>
+</body>
+</html>
