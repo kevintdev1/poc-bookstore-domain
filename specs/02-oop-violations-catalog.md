@@ -20,7 +20,7 @@ Cada violación se etiquetará en el código con comentarios explícitos (`// [V
   - `insumo.estado`, `insumo.tipo`, `insumo.sedeId`.
   - `prestamo.estado`, `prestamo.fechaLimite`, `prestamo.fechaDevolucion`.
   - `multa.estado`, `multa.monto`.
-- **Mutación directa desde capas externas:** `BibliotecaService` y los controladores modifican directamente `insumo.estado = "PRESTADO"`, `persona.prestamosActivos.add(...)` o `persona.sancionada = true` sin ningún método que proteja las invariantes.
+- **Mutación directa desde capas externas:** `BibliotecaService` (y cualquier consumidor externo con acceso al repositorio o a las entidades devueltas) modifica directamente `insumo.estado = "PRESTADO"`, `persona.prestamosActivos.add(...)` o `persona.sancionada = true` sin ningún método que proteja las invariantes.
 - **Evidencia demostrable:** una prueba unitaria (`ViolacionesPooEvidenciaTest`) demostrará cómo cualquier pieza de código puede:
   - Marcar una `Persona` como `sancionada = false` aunque siga teniendo multas `PENDIENTE` (rompiendo el ciclo de estado de `Persona`).
   - Prestar un `Insumo` cambiando `insumo.estado = "PRESTADO"` sin crear registro de `Prestamo`, o agregar 4 elementos a `persona.prestamosActivos` saltándose `R2`.
@@ -37,9 +37,11 @@ Cada violación se etiquetará en el código con comentarios explícitos (`// [V
   - Validación de reglas `R1–R6`.
   - Gestión de préstamos, devoluciones, multas, pagos de multas y aportes.
   - Cálculos de fecha límite, retrasos (días vs horas) y montos de multa.
-  - Acceso directo a las listas/mapas internos del almacenamiento (`BibliotecaDataStore` con campos `public static` o colecciones expuestas directamente).
+  - Acceso directo a las listas/mapas internos del almacenamiento (`BibliotecaDataStore` expone campos públicos de instancia —`Map`, `List` y contadores `int`— directamente mutables sin interfaz de repositorio).
 - **Strings mágicos y tipos primitivos por todas partes:** estados y tipos representados como `String` crudos (`"DISPONIBLE"`, `"PRESTADO"`, `"LIBRO"`, `"COMPUTADORA"`, `"ESTUDIANTE"`, `"INVESTIGADOR"`) repartidos por controladores, servicios y validaciones.
-- **Fuga de representación interna:** los endpoints devuelven directamente las entidades mutables o exponen estructuras internas con campos irrelevantes en `null`.
+- **Fuga de representación interna:**
+  - **Endpoints que devuelven directamente las entidades mutables:** `GET /api/sedes` (`List<Sede>`), `GET /api/personas` (`List<Persona>`), `GET /api/insumos` (`List<Insumo>`, exponiendo los campos irrelevantes en `null`), `GET /api/multas` (`List<Multa>`), `GET /api/operaciones` (`List<Operacion>`) y `POST /api/prestamos` (`ResponseEntity<Prestamo>`).
+  - **Endpoints que usan DTO de respuesta:** `GET /api/prestamos` (`List<PrestamoResponse>`, DTO puro con el campo derivado `retrasado`), `POST /api/prestamos/devolucion` (`DevolucionResponse`), `POST /api/multas/{multaId}/pagar` (`PagarMultaResponse`) y `POST /api/aportes` (`ResponseEntity<AporteResponse>`) — estos tres últimos son `record` envoltorio que igualmente embeben entidades mutables (`Prestamo`, `Insumo`, `Multa`, `Operacion`). Adicionalmente, `POST /api/reset` devuelve `Map<String, String>`.
 
 ---
 
@@ -63,8 +65,8 @@ Cada violación se etiquetará en el código con comentarios explícitos (`// [V
      public String especificaciones;
      ```
    - Esto permite crear estados absurdos (un `LIBRO` con `especificaciones` y sin `autor`, o una `COMPUTADORA` con `edicion`) y obliga a validar manualmente qué campos no son `null` según `tipo`.
-2. **Herencia forzada / mal aplicada en `Persona` y `Bibliotecario`:**
-   - `Persona` contiene todos los atributos de prestatario (`prestamosActivos`, `sancionada`, `tipo`) y `Bibliotecario` se modela igual (o como subclase forzada que hereda `prestamosActivos` y `sancionada` que **nunca** debería tener, requiriendo cheques especiales como `if ("BIBLIOTECARIO".equals(persona.tipo))` para impedirle tomar préstamos — `R5`).
+2. **Modelo plano forzado en `Persona` (sin separar el rol `Bibliotecario`):**
+   - `Persona` contiene todos los atributos de prestatario (`prestamosActivos`, `sancionada`, `tipo`) y `BIBLIOTECARIO` se modela dentro de la misma clase plana mediante `tipo = "BIBLIOTECARIO"`, cargando `prestamosActivos` y `sancionada` que **nunca** debería tener, lo que obliga a chequeos explícitos como `if ("BIBLIOTECARIO".equals(persona.tipo))` en `registrarPrestamo` (`R5`) y `if (!"BIBLIOTECARIO".equals(bibliotecario.tipo))` en `obtenerBibliotecarioValido`.
    - Adicionalmente, `Operacion` replica el patrón de clase plana mezclando campos exclusivos de préstamo, devolución, multa y aporte en un solo objeto.
 
 ---

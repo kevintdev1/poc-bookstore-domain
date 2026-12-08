@@ -94,6 +94,13 @@ Adaptadas de la arquitectura FSD definida para el proyecto:
 
 ---
 
+## Decisiones Conscientes y Limitaciones Conocidas
+
+- **Sin pruebas automatizadas en el frontend (decisión consciente):** `apps/frontend` no incluye suite de pruebas unitarias ni E2E. Es una decisión deliberada porque el frontend funciona únicamente como visor/interfaz demostrativa sobre la API, mientras que el foco pedagógico y toda la verificación automatizada del POC se concentran en el backend (`EscenariosNegocioTest` y `ViolacionesPooEvidenciaTest`). La calidad básica del frontend se valida con `pnpm run lint`, `pnpm run typecheck` y `pnpm run build`.
+- **Uso de `LocalDateTime.now()` sin reloj inyectable (limitación conocida):** `BibliotecaService` invoca directamente `LocalDateTime.now()` en `listarPrestamos`, `registrarPrestamo` (cuando no llega `fechaPrestamo`), `registrarDevolucion` (cuando no llega `fechaDevolucion`), `pagarMulta` y `registrarAporte`, en lugar de recibir un `Clock` inyectable. Esto dificulta controlar la hora exacta en pruebas de pagos, aportes o consultas de retraso sin pasar fechas explícitas; se mantiene así intencionalmente como parte del diseño acoplado del POC.
+
+---
+
 ## Comandos de Ejecución Local
 
 ### Requisitos previos
